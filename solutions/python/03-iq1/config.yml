@@ -1,0 +1,31 @@
+hints:
+  - title_markdown: "How do I read the `--ranks` flag?"
+    body_markdown: |-
+      Walk through the arguments after the command. When one is `--ranks`, the next one is the file's path. Everything else is an id:
+
+      ```python
+      args = sys.argv[2:]
+      if args[0] == "--ranks":
+          ranks_path, ids = args[1], args[2:]
+      ```
+
+      Later stages add more flags, so a loop that collects flags and their values into a dictionary will save you work.
+  - title_markdown: "How do I read the ranks file?"
+    body_markdown: |-
+      Open it in binary mode, split each line at the space, and decode the token with [`base64.b64decode()`](https://docs.python.org/3/library/base64.html#base64.b64decode):
+
+      ```python
+      token, rank = line.split()
+      ranks[base64.b64decode(token)] = int(rank)
+      ```
+
+      Skip empty lines, such as one after the last newline.
+  - title_markdown: "How do I find a token's bytes from its id?"
+    body_markdown: |-
+      The file maps bytes to ranks, but `decode` needs the opposite. Build a second dictionary from rank to bytes:
+
+      ```python
+      tokens = {rank: token for token, rank in ranks.items()}
+      ```
+
+      Then join every id's bytes with `b"".join(...)` and decode the result with `errors="replace"`, as before.

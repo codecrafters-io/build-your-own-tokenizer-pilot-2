@@ -1,0 +1,390 @@
+name: Build your own Tokenizer
+idea: >-
+  Build your own Tokenizer. Learn about byte-pair encoding, UTF-8, and more.
+challenge: tokenizer-pilot-2
+extension: base
+hook: >-
+  Every language model reads numbers, not text. A tokenizer turns text into
+  those numbers and back. In this challenge, you'll build your own version of
+  tiktoken, OpenAI's byte-pair encoding tokenizer. By the end it encodes and
+  decodes text with GPT-4's `cl100k_base` vocabulary and gets the same tokens
+  tiktoken does.
+
+
+  Along the way, you'll learn about UTF-8, byte-pair merges, regex
+  pre-tokenization, special tokens and more.
+axis: >-
+  Pipeline phase. Each stage adds the next step tiktoken takes between raw text
+  and token ids: bytes, UTF-8, the ranks file, byte-pair merges, splitting text
+  into pieces, a real encoding's pattern and special tokens.
+budget_usd: 160
+
+stages:
+  - title: Encode text as bytes
+    difficulty: very_easy
+    summary: >-
+      The learner adds an `encode` command that prints one token per byte of
+      ASCII text. With no vocabulary loaded, each token's id is the byte's
+      value, like the 256 base tokens tiktoken's `bpe_train` starts from.
+    checks:
+      - The tester runs `./your_program.sh encode hello` and expects `104 101 108 108 111` on stdout.
+      - The tester runs `encode` on a random ASCII word with spaces and punctuation and expects each byte's value, separated by single spaces.
+      - The tester runs `encode` on an empty string and expects an empty line.
+    preview: >-
+      In this stage, you'll add support for the `encode` command. A tokenizer
+      turns text into numbers called tokens. You'll start with the simplest
+      tokens there are: one per byte.
+
+  - title: Encode and decode UTF-8
+    difficulty: easy
+    summary: >-
+      The learner encodes non-ASCII text as its UTF-8 bytes and adds a `decode`
+      command. `decode` joins the bytes and turns them back into text. Bytes
+      that aren't valid UTF-8 become U+FFFD, as tiktoken's `decode` does with
+      `errors="replace"`.
+    checks:
+      - The tester runs `encode héllo` and expects `104 195 169 108 108 111`, where `é` takes two bytes, and runs `encode` on text with 3-byte and 4-byte characters such as `日本` and `👋`.
+      - The tester runs `decode 104 195 169` and expects `hé`.
+      - The tester runs `decode 104 195` and expects `h` followed by U+FFFD, because `195` alone is half a character.
+    preview: >-
+      In this stage, you'll add support for the `decode` command and for text
+      that isn't ASCII. Most characters take more than one byte in UTF-8.
+
+  - title: Read a ranks file
+    difficulty: easy
+    summary: >-
+      The learner reads a vocabulary in tiktoken's `.tiktoken` format. Each line
+      is a token's bytes in base64, a space and the token's rank. `decode
+      --ranks <file>` looks each id up in the file instead of using its byte
+      value.
+    checks:
+      - The tester writes a ranks file with merged tokens such as `ll` and `hello`, runs `decode --ranks <file>` on their ranks, and expects the joined text.
+      - The ranks file gives single bytes ranks that aren't their byte values, as `cl100k_base.tiktoken` does, and the tester expects `decode` to use the file's ranks.
+      - The ranks file has a token that holds only the first byte of a character, and the tester expects `decode` on it and the token with the rest to print the whole character.
+    preview: >-
+      In this stage, you'll load a vocabulary from a `.tiktoken` file. It maps
+      byte sequences to ranks, and a token's id is its rank.
+
+  - title: Merge byte pairs
+    difficulty: medium
+    summary: >-
+      The learner implements byte-pair encoding. `encode --ranks <file>` starts
+      from single bytes. It merges the adjacent pair whose joined bytes have
+      the lowest rank, and repeats until no joined pair is in the file. The
+      leftmost pair wins a tie. Test inputs are single lowercase words, so no
+      splitting is needed yet.
+    checks:
+      - The tester runs `encode --ranks <file>` on a word that is itself a token and expects that one rank.
+      - The tester uses a vocabulary where merging left to right, or taking the longest match, gives a different answer than lowest rank first, and expects the lowest-rank answer.
+      - The tester runs `encode` on `aaa` with `aa` in the vocabulary and `aaa` not in it, and expects the rank of `aa` then the rank of `a`.
+    preview: >-
+      In this stage, you'll implement byte-pair encoding. You'll merge bytes
+      into bigger tokens, one pair at a time, in the order the ranks file sets.
+
+  - title: Split text into pieces
+    difficulty: medium
+    summary: >-
+      The learner splits text with GPT-2's pattern, the `pat_str` of tiktoken's
+      `r50k_base`, before merging. Each piece is merged on its own and the
+      tokens are joined in order, so no token crosses a piece boundary.
+    checks:
+      - The tester uses a vocabulary that has a token spanning a word boundary, such as `o w`, runs `encode` on `hello world`, and expects no token for `o w` and the space joined to the start of `world`.
+      - The tester runs `encode` on text with contractions, digits and punctuation, such as `it's 42!`, and expects `'s`, ` 42` and `!` to be pieces of their own.
+      - The tester runs `encode` on text with a run of spaces before a word and expects the last space to join the word and the others to form their own piece.
+    preview: >-
+      In this stage, you'll split text into pieces before merging, using the
+      same regular expression GPT-2 uses.
+
+  - title: Encode with cl100k_base
+    difficulty: hard
+    summary: >-
+      The learner adds `--encoding cl100k_base`, which switches to GPT-4's
+      pattern. The tester passes the real `cl100k_base.tiktoken` file, and the
+      output has to match tiktoken token for token.
+    checks:
+      - The tester runs `encode --encoding cl100k_base --ranks cl100k_base.tiktoken "hello world"` and expects `15339 1917`.
+      - The tester runs `encode` on `hello world!!!? (안녕하세요!) lol123 😉` and on text with long numbers and capitalized contractions such as `DON'T`, and expects the token ids tiktoken gives.
+      - The tester runs `encode` on `today\n \n` and expects `31213 27907`.
+    preview: >-
+      In this stage, you'll encode text with `cl100k_base`, the encoding GPT-4
+      uses, and get the same tokens as tiktoken.
+
+  - title: Handle special tokens
+    difficulty: medium
+    summary: >-
+      The learner adds `cl100k_base`'s special tokens, such as
+      `<|endoftext|>` with id `100257`. They're kept out of the ranks file. By
+      default, `encode` refuses text that contains one, as tiktoken does.
+      `--allowed-special all` makes it emit the special token's id.
+    checks:
+      - The tester runs `encode --encoding cl100k_base --ranks <file> --allowed-special all "hello <|endoftext|>"` and expects `15339 220 100257`.
+      - The tester runs the same command without `--allowed-special` and expects a non-zero exit code and an error that names `<|endoftext|>`.
+      - The tester runs `decode --encoding cl100k_base --ranks <file> 15339 100257` and expects `hello<|endoftext|>`.
+    preview: >-
+      In this stage, you'll add support for special tokens like
+      `<|endoftext|>`. They mark boundaries that ordinary text can't.
+
+left_out:
+  - >-
+    Training a vocabulary. tiktoken itself doesn't train. Only its educational
+    module has `bpe_train`. Training is the sample extension, so the base stages
+    stay on what tiktoken does.
+  - >-
+    Downloading ranks files from `openaipublic.blob.core.windows.net`, and the
+    hash check and cache `load.py` does around it. The tester writes the files
+    itself, so no stage needs the network.
+  - >-
+    The other encodings: `gpt2`, `p50k_base`, `p50k_edit`, `o200k_base` and
+    `o200k_harmony`. `r50k_base`'s pattern teaches splitting and `cl100k_base`
+    teaches a real vocabulary. The rest add patterns and special tokens but no
+    new ideas. `o200k_base` is a planned extension.
+  - >-
+    GPT-2's original `encoder.json` and `vocab.bpe` files and their
+    byte-to-unicode mapping. tiktoken converts them into ranks on load
+    (`data_gym_to_mergeable_bpe_ranks`). It's a planned extension.
+  - >-
+    The heap-based merge tiktoken uses for pieces of 100 bytes or more
+    (`_byte_pair_merge_large`). The results are the same, so base test inputs
+    stay short and the simple merge loop is fast enough. Fast encoding is a
+    planned extension.
+  - >-
+    The rest of tiktoken's API: `encode_batch`, `encode_to_numpy`,
+    `encode_with_unstable`, `decode_with_offsets`, `encode_single_token` and
+    `encoding_for_model`. They wrap the same pipeline and teach nothing new
+    about it.
+  - >-
+    Allowing or disallowing a chosen subset of special tokens. Only
+    `allowed_special="all"` and the default are covered, which is enough to
+    teach why the check exists.
+  - >-
+    tiktoken's handling of lone UTF-16 surrogates in `encode`. Command-line
+    arguments can't carry them, and the problem is specific to Python strings.
+  - >-
+    Code-point BPE as SentencePiece does it, and WordPiece. They're different
+    algorithms from different programs.
+
+alternatives:
+  - >-
+    Training first, in the order of minbpe's `exercise.md`. Stage 2 would learn
+    merges from a corpus, then encode and decode with them, then split with a
+    regex, then match `cl100k_base`. It shows early where ranks come from. It
+    costs exactness: training breaks ties by insertion order in a hash map, so
+    the tester could only check training loosely. It also teaches something
+    tiktoken doesn't do.
+  - >-
+    The real vocabulary from the start. Every stage after stage 1 would use
+    `r50k_base` or `cl100k_base` with answers recorded from tiktoken, and no
+    generated vocabularies. Every output would be real. It costs learning: a
+    newcomer meets a 100,000-line file before their first merge, and fixed
+    inputs on a fixed vocabulary are easy to hardcode.
+  - >-
+    By command: every `decode` stage first (bytes, UTF-8, ranks file, special
+    tokens), then every `encode` stage. Decoding is easier, so the early stages
+    are gentler. It costs the hook: byte-pair merges, the main idea, wouldn't
+    arrive until stage 5, and UTF-8 encoding and decoding would be taught apart.
+
+risks:
+  - >-
+    tiktoken is a library, not a program. It has no command line. The commands
+    `encode` and `decode`, the flags `--ranks`, `--encoding` and
+    `--allowed-special`, and space-separated ids on stdout are this challenge's
+    own. Their names follow tiktoken's API (`encode`, `decode`,
+    `allowed_special`, `cl100k_base`). The cost is that a learner can't copy a
+    real command and compare output in a terminal. They'd need a short Python
+    script with tiktoken.
+  - >-
+    Stages 1 and 2 use a default vocabulary where a byte's id is its value.
+    tiktoken always needs a ranks file, and in `cl100k_base` the 256 single
+    bytes are permuted (`!` is rank 0). The identity mapping is true of a
+    vocabulary trained from scratch, as `bpe_train` and minbpe start. Stage 3
+    permutes single bytes on purpose, so a learner who hardcodes byte values
+    fails there and not later.
+  - >-
+    Sources disagree on merging, and the design follows tiktoken. GPT-2's
+    `encoder.py` and minbpe pick a pair of symbols and merge every occurrence
+    of it at once. tiktoken merges only the leftmost lowest-rank pair, keyed on
+    the joined bytes, then looks again. They can disagree when two different
+    pairs join into the same bytes. Stage 4's tie check follows tiktoken.
+  - >-
+    The patterns need a regex engine with `\p{L}`, `\p{N}`, lookahead
+    (`\s+(?!\S)`) and possessive quantifiers (`++`). Python's `re` has no
+    `\p{L}`, so Python needs the `regex` package, as tiktoken's educational
+    module uses. Go's `regexp` (RE2) has `\p{L}` but no lookahead and no
+    possessive quantifiers, so Go needs `regexp2` or a hand-written splitter.
+    tiktoken's own Rust core uses `fancy-regex`. The stage 5 description needs
+    a note for Go, and the Builder should check that Go's pieces match
+    Python's on the test inputs. Languages added later need the same check.
+  - >-
+    Unicode versions differ between regex engines and runtimes, so `\p{L}` can
+    disagree on recently added characters. Test text should use only
+    characters assigned long ago, in Unicode 9 or earlier.
+  - >-
+    Lossy UTF-8 decoding isn't the same everywhere. Python's
+    `errors="replace"` and Rust's `from_utf8_lossy` (which tiktoken uses)
+    replace each maximal invalid subpart with one U+FFFD.
+    Go's `strings.ToValidUTF8` replaces a whole run of invalid bytes with one.
+    Stage 2's check uses a single truncated character, where they all agree.
+    Mixed invalid runs are left untested, or the description has to spell out
+    the maximal-subpart rule.
+  - >-
+    The tester needs a Go port of tiktoken's merge and both patterns to work
+    out answers for generated vocabularies. The port has to be checked against
+    tiktoken when the tester is built, by recording tiktoken's output on many
+    generated vocabularies. Stages 6 and 7 use fixed inputs on the real file,
+    with answers recorded from tiktoken ahead of time. Some of them come from
+    tiktoken's own tests. No stage needs tiktoken, the network or timing at
+    test time.
+  - >-
+    The tester ships `cl100k_base.tiktoken`, about 1.7 MB, from OpenAI's public
+    blob storage. tiktoken is MIT-licensed, but the reviewer should confirm the
+    data file can be redistributed in the tester. If it can't, the tester could
+    download it at build time instead.
+  - >-
+    Stage 6 is `hard` mostly because the whole pipeline must be exact on real
+    text. The code change from stage 5 is small (a second pattern and the
+    flag). If learners find it easy, it could be `medium`, and the challenge
+    would have no `hard` stage.
+  - >-
+    `decode` prints text that may itself end with a newline. The tester should
+    strip exactly one trailing newline from stdout, and the descriptions should
+    say so.
+  - >-
+    minbpe's `exercise.md` already walks a very similar path in Python. It goes
+    from a basic tokenizer to a regex tokenizer to matching `cl100k_base`, then
+    special tokens. This challenge differs in four ways. It's test-driven. It
+    runs in Python and Go. It reads tiktoken's own file format. It leaves out
+    training, which minbpe puts first.
+  - >-
+    Index coverage for the tiktoken repo. Read and used: `README.md`,
+    `tiktoken/core.py`, `tiktoken/load.py`, `tiktoken/_educational.py`,
+    `tiktoken_ext/openai_public.py`, `src/lib.rs` and `tests/test_encoding.py`.
+    Not read, and why: `tiktoken/registry.py` and `tiktoken/model.py` map
+    names and models to encodings, and the tester passes files directly.
+    `src/py.rs` is the Python binding. `scripts/` holds benchmarks and release
+    tooling. `CHANGELOG.md` wasn't read. It probably records when the patterns
+    switched to possessive quantifiers, which doesn't change the output.
+  - >-
+    `budget_usd` went down from 220 to 160. The note asked to keep everything
+    else, but the estimate covers building, and four fewer languages means
+    four fewer sets of starter code, solutions and per-language notes to
+    build and review. The stages, checks and tester plan are unchanged.
+  - >-
+    The GPT-2 paper (section 2.2, on byte-level BPE) and Sennrich et al.'s BPE
+    paper couldn't be fetched. Their hosts didn't resolve. The "why" comes from
+    GPT-2's `encoder.py` comments, the minbpe lecture notes and the README. A
+    reviewer may want the paper cited directly in stage descriptions.
+  - >-
+    Launch languages are Python and Go only, as the reviewer asked, because
+    this run is sized for two languages. Rust, C++, TypeScript and Java were
+    dropped for that reason alone, not because they fit badly. Each can be
+    added later. Rust is the closest fit, since tiktoken's core is Rust and
+    uses `fancy-regex`. TypeScript must rewrite possessive quantifiers as
+    greedy ones, as js-tiktoken does. C++ needs PCRE2 or a hand-written
+    splitter, because `std::regex` has no `\p{L}`. Java's `java.util.regex`
+    has everything the patterns use. Go is a good second language. Its
+    standard `regexp` can't run the patterns, so learners meet the splitting
+    problem head on, and the tester is written in Go too.
+
+sources:
+  - title: tiktoken (repository and README)
+    url: https://github.com/openai/tiktoken
+  - title: tiktoken core.py (Encoding API, special token checks, decode errors)
+    url: https://github.com/openai/tiktoken/blob/main/tiktoken/core.py
+  - title: tiktoken src/lib.rs (byte pair merge, tie breaking, special token search)
+    url: https://github.com/openai/tiktoken/blob/main/src/lib.rs
+  - title: tiktoken load.py (.tiktoken file format, GPT-2 file conversion)
+    url: https://github.com/openai/tiktoken/blob/main/tiktoken/load.py
+  - title: tiktoken _educational.py (bpe_encode, bpe_train)
+    url: https://github.com/openai/tiktoken/blob/main/tiktoken/_educational.py
+  - title: tiktoken openai_public.py (patterns, special tokens, ranks files)
+    url: https://github.com/openai/tiktoken/blob/main/tiktoken_ext/openai_public.py
+  - title: tiktoken tests/test_encoding.py (recorded token ids)
+    url: https://github.com/openai/tiktoken/blob/main/tests/test_encoding.py
+  - title: GPT-2 encoder.py (original pattern and BPE loop)
+    url: https://github.com/openai/gpt-2/blob/master/src/encoder.py
+  - title: minbpe README
+    url: https://github.com/karpathy/minbpe
+  - title: minbpe exercise.md (implementer's progression)
+    url: https://github.com/karpathy/minbpe/blob/master/exercise.md
+  - title: minbpe lecture.md (why tokenization exists)
+    url: https://github.com/karpathy/minbpe/blob/master/lecture.md
+  - title: RFC 3629, UTF-8
+    url: https://www.rfc-editor.org/rfc/rfc3629
+  - title: Hugging Face LLM Course, Byte-Pair Encoding tokenization
+    url: https://huggingface.co/learn/llm-course/chapter6/5
+  - title: Sebastian Raschka, Implementing a BPE tokenizer from scratch
+    url: https://sebastianraschka.com/blog/2025/bpe-from-scratch.html
+
+new_challenge:
+  slug: tokenizer-pilot-2
+  short_name: Tokenizer
+  end_state: >-
+    After the last base stage, the learner's program is a command-line
+    tokenizer that's compatible with tiktoken. `encode` turns text into its
+    UTF-8 bytes. It splits the text into pieces with GPT-2's or GPT-4's
+    pattern, merges each piece by rank from a `.tiktoken` ranks file and prints
+    the token ids. With `--encoding cl100k_base` and the real ranks file, it
+    gives the same ids as tiktoken. It refuses `<|endoftext|>` unless
+    `--allowed-special all` is passed. `decode` turns ids back into bytes and
+    text, and replaces invalid UTF-8 with U+FFFD.
+  product: >-
+    tiktoken, OpenAI's open-source BPE tokenizer (a Python API over a Rust
+    core). The tester never runs tiktoken. On the real `cl100k_base` file, it
+    checks fixed inputs against token ids recorded from tiktoken ahead of time.
+    For small vocabularies it generates, it works out answers with its own port
+    of tiktoken's merge, which is checked against tiktoken when the tester is
+    built.
+  languages: [python, go]
+  landscape:
+    - title: minbpe
+      url: https://github.com/karpathy/minbpe
+      note: >-
+        A minimal Python BPE with an exercise that goes from a basic tokenizer
+        to matching cl100k_base. It puts training first and is checked by eye
+        and by one sample string. This challenge is test-driven, runs in Python
+        and Go, reads tiktoken's own file format and leaves training to an
+        extension.
+    - title: "Let's build the GPT Tokenizer (Andrej Karpathy)"
+      url: https://www.youtube.com/watch?v=zduSFxRajkE
+      note: >-
+        A two-hour lecture that builds minbpe live and explains why
+        tokenization causes model quirks. It's a watch-along. This challenge
+        has the learner build each step themselves, with checks.
+    - title: tiktoken _educational.py
+      url: https://github.com/openai/tiktoken/blob/main/tiktoken/_educational.py
+      note: >-
+        tiktoken's own small Python BPE, with training and a visualizer. It's
+        code to read, not a course. This challenge rebuilds the same encode
+        loop step by step.
+    - title: Hugging Face LLM Course, Byte-Pair Encoding tokenization
+      url: https://huggingface.co/learn/llm-course/chapter6/5
+      note: >-
+        Explains BPE training and tokenization, and builds a small unoptimized
+        version on a toy corpus using GPT-2's pre-tokenizer. It doesn't match a
+        real vocabulary or cover UTF-8 by name. This challenge ends on
+        cl100k_base output.
+    - title: Sebastian Raschka, BPE from scratch
+      url: https://sebastianraschka.com/blog/2025/bpe-from-scratch.html
+      note: >-
+        A notebook that implements BPE in Python and compares it with
+        tiktoken's GPT-2 encoding. It's one long walkthrough. This challenge
+        splits it into tested stages in Python and Go and targets GPT-4's
+        encoding and special tokens.
+  planned_extensions:
+    - name: Training
+      summary: >-
+        Learn merges from a corpus as `bpe_train` does and write them out as a
+        `.tiktoken` ranks file that `encode` can load.
+    - name: Fast encoding
+      summary: >-
+        Encode very long pieces, such as a million repeated characters, with
+        the heap-based merge tiktoken uses for pieces of 100 bytes or more.
+    - name: o200k_base
+      summary: >-
+        Add GPT-4o's encoding, whose pattern splits on letter case and keeps
+        contractions with the word before them.
+    - name: GPT-2 vocabulary files
+      summary: >-
+        Load GPT-2's original `encoder.json` and `vocab.bpe` files, undoing
+        their byte-to-unicode mapping as tiktoken does on load.
+  sample_extension: Training

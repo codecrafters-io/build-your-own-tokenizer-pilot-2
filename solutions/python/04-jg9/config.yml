@@ -1,0 +1,34 @@
+hints:
+  - title_markdown: "How do I split the text into parts of one byte?"
+    body_markdown: |-
+      Slice the bytes, rather than index them. In Python, indexing a `bytes` value gives an `int`, but slicing gives `bytes`:
+
+      ```python
+      data = "bottle".encode("utf-8")
+      parts = [data[i : i + 1] for i in range(len(data))]  # [b'b', b'o', b't', ...]
+      ```
+
+      Keeping each part as `bytes` lets you join two parts with `+` and look the result up in the ranks dictionary.
+  - title_markdown: "How do I find the pair to merge?"
+    body_markdown: |-
+      Loop over every pair of neighbouring parts, look up their joined bytes with [`dict.get()`](https://docs.python.org/3/library/stdtypes.html#dict.get), and keep the lowest rank and its position. Compare with `<`, not `<=`, so a tie keeps the leftmost pair:
+
+      ```python
+      rank = ranks.get(parts[i] + parts[i + 1])
+      if rank is not None and (best is None or rank < best_rank):
+          ...
+      ```
+
+      If no pair is in the file, you're done merging.
+  - title_markdown: "How do I merge a pair into one part?"
+    body_markdown: |-
+      Replace the two parts with their joined bytes using slice assignment:
+
+      ```python
+      parts[i : i + 2] = [parts[i] + parts[i + 1]]
+      ```
+
+      Then look at every pair again, since the new part can join with its neighbours.
+  - title_markdown: "What should `encode` do without `--ranks`?"
+    body_markdown: |-
+      Use a vocabulary of the 256 single bytes, each ranked by its value, such as `{bytes([b]): b for b in range(256)}`. Merging with it never joins anything, so `encode` prints each byte's value, as before.

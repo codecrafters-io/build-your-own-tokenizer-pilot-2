@@ -1,0 +1,82 @@
+@@ -1,69 +1,80 @@
+ package main
+
+ import (
+ 	"encoding/base64"
+ 	"flag"
+ 	"fmt"
+ 	"os"
+ 	"slices"
+ 	"strconv"
+ 	"strings"
+ 	"unicode/utf8"
+
+ 	"github.com/dlclark/regexp2"
+ )
+
+ // GPT-2's pattern, the pat_str of tiktoken's r50k_base. regexp2 has no possessive quantifiers, so it's written with
+ // \p{L}+ for \p{L}++ and so on. It splits text into the same pieces, as backtracking into those runs never finds
+ // another match.
+ var gpt2Pattern = regexp2.MustCompile(`'(?:[sdmt]|ll|ve|re)| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+$|\s+(?!\S)|\s`, regexp2.None)
+
++// GPT-4's pattern, the pat_str of tiktoken's cl100k_base, also written without possessive quantifiers.
++var cl100kPattern = regexp2.MustCompile(`'(?i:[sdmt]|ll|ve|re)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s+$|\s*[\r\n]|\s+(?!\S)|\s`, regexp2.None)
++
++// patterns has each encoding's pattern. Without --encoding, it's GPT-2's.
++var patterns = map[string]*regexp2.Regexp{"": gpt2Pattern, "cl100k_base": cl100kPattern}
++
+ func main() {
+ 	if err := run(os.Args[1], os.Args[2:]); err != nil {
+ 		fmt.Fprintln(os.Stderr, err)
+ 		os.Exit(1)
+ 	}
+ }
+
+ func run(command string, args []string) error {
+ 	flags := flag.NewFlagSet(command, flag.ExitOnError)
+ 	ranksPath := flags.String("ranks", "", "a .tiktoken file with each token's rank")
++	encoding := flags.String("encoding", "", "the encoding whose pattern splits the text, such as cl100k_base")
+ 	flags.Parse(args) // On a bad flag, it prints the usage and exits.
+ 	args = flags.Args()
+
+ 	ranks := defaultRanks()
+ 	if *ranksPath != "" {
+ 		var err error
+ 		if ranks, err = loadRanks(*ranksPath); err != nil {
+ 			return err
+ 		}
+ 	}
++	pattern, ok := patterns[*encoding]
++	if !ok {
++		return fmt.Errorf("unknown encoding: %s", *encoding)
++	}
+
+ 	switch command {
+ 	case "encode":
+-		tokens, err := encode(args[0], ranks, gpt2Pattern)
++		tokens, err := encode(args[0], ranks, pattern)
+ 		if err != nil {
+ 			return err
+ 		}
+ 		ids := make([]string, len(tokens))
+ 		for i, token := range tokens {
+ 			ids[i] = strconv.Itoa(token)
+ 		}
+ 		fmt.Println(strings.Join(ids, " "))
+ 	case "decode":
+ 		tokens := make(map[int]string, len(ranks))
+ 		for token, rank := range ranks {
+ 			tokens[rank] = token
+ 		}
+ 		var data []byte
+ 		for _, arg := range args {
+ 			rank, err := strconv.Atoi(arg)
+ 			if err != nil {
+ 				return err
+ 			}
+ 			token, ok := tokens[rank]
+ 			if !ok {
+ 				return fmt.Errorf("no token has rank %d", rank)
+ 			}
+ 			data = append(data, token...)
+ 		}

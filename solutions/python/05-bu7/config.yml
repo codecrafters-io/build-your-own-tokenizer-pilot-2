@@ -1,0 +1,24 @@
+hints:
+  - title_markdown: "How do I split the text with GPT-2's pattern?"
+    body_markdown: |-
+      Use [`regex.findall()`](https://github.com/mrabarnett/mrab-regex#readme) from the `regex` package, which supports `\p{L}` and possessive quantifiers. Write the pattern as a raw string, so Python leaves its backslashes alone:
+
+      ```python
+      import regex
+
+      regex.findall(r" ?\p{L}++", "hello world")  # ['hello', ' world']
+      ```
+
+      Use the whole pattern from the stage, not just this part of it.
+  - title_markdown: "Why does my output have a token that crosses a space?"
+    body_markdown: |-
+      You're merging the whole text at once. Merge each piece separately, then join the lists of tokens in order:
+
+      ```python
+      tokens = []
+      for piece in pieces:
+          tokens.extend(merge(piece.encode("utf-8"), ranks))
+      ```
+  - title_markdown: "Why is a run of spaces split the wrong way?"
+    body_markdown: |-
+      Check the order of the pattern's alternatives. `\s+(?!\S)` comes before `\s`, so in a run of spaces before a word, the run stops one space early, and that last space joins the word through the letters alternative, `" ?\p{L}++"`. Copy the pattern exactly, since the regex engine tries the alternatives from left to right.

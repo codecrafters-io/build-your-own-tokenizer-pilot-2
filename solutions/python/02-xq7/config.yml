@@ -1,0 +1,26 @@
+hints:
+  - title_markdown: "How do I get the UTF-8 bytes of the text?"
+    body_markdown: |-
+      Use [`str.encode()`](https://docs.python.org/3/library/stdtypes.html#str.encode). Iterating over the `bytes` it returns gives each byte's value as an integer:
+
+      ```python
+      list("héllo".encode("utf-8"))  # [104, 195, 169, 108, 108, 111]
+      ```
+  - title_markdown: "How do I turn the ids back into bytes?"
+    body_markdown: |-
+      Convert each argument to an integer, then pass them all to [`bytes()`](https://docs.python.org/3/library/stdtypes.html#bytes), which builds a byte string from a list of values:
+
+      ```python
+      bytes([104, 195, 169])  # b'h\xc3\xa9'
+      ```
+
+      Decode the joined bytes in one go, not one byte at a time, since `195` and `169` are one character together.
+  - title_markdown: "How do I replace invalid bytes with U+FFFD?"
+    body_markdown: |-
+      Pass `errors="replace"` to [`bytes.decode()`](https://docs.python.org/3/library/stdtypes.html#bytes.decode):
+
+      ```python
+      bytes([104, 195]).decode("utf-8", errors="replace")  # 'h�'
+      ```
+
+      That's what tiktoken's `decode` does too, and it turns a cut-off character into one `�`.
