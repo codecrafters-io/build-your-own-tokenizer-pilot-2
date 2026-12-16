@@ -1,0 +1,15 @@
+hints:
+  - title_markdown: "How do I pick the pattern from `--encoding`?"
+    body_markdown: |-
+      Read `--encoding` the same way you read `--ranks`, then look the pattern up in a dictionary, with GPT-2's pattern for when the flag is missing:
+
+      ```python
+      patterns = {None: GPT2_PATTERN, "cl100k_base": CL100K_PATTERN}
+      pattern = patterns[options.get("--encoding")]
+      ```
+  - title_markdown: "Why are my tokens wrong for `DON'T` or long numbers?"
+    body_markdown: |-
+      Your program is probably still splitting with GPT-2's pattern. Check that the `cl100k_base` pattern is the one passed to [`regex.findall()`](https://github.com/mrabarnett/mrab-regex#readme), and that you copied it exactly. `(?i:...)` makes the contractions match in any case, and `\p{N}{1,3}+` splits numbers into groups of up to three digits.
+  - title_markdown: "Why is my program slow on `cl100k_base.tiktoken`?"
+    body_markdown: |-
+      Make sure you read the ranks file only once for each run, into a dictionary from bytes to rank. Looking up each joined pair in that dictionary is fast. Searching the file, or a list, for every pair isn't.

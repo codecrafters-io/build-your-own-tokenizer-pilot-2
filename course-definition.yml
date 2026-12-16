@@ -1,128 +1,104 @@
-# Used in your course's URL: https://app.codecrafters.io/courses/<slug>
-# Example: "redis"
-slug: "your_course_slug"
-
-# The name of your course. This will be displayed in the course catalog, and on other course pages.
-# Example: "Build your own Redis"
-name: "Build your own something"
-
-# A short name for your course, this'll be used in copy like emails. 
-# Example: "Redis"
-short_name: "dummy"
-
-# The release status for your course. 
-#
-# - alpha: Only visible to yourself and CodeCrafters staff. 
-# - beta: Visible to all CodeCrafters users, but with a "beta" label.
-# - live: Visible to all CodeCrafters users, no label.
-# 
-# Allowed values: "alpha", "beta", "live"
+slug: "tokenizer-pilot-2"
+name: "Build your own Tokenizer"
+short_name: "Tokenizer"
 release_status: "alpha"
 
-# This is shown on the course overview page. Markdown supported, recommended length ~30 words.
-# 
-# Recommended format: 
-# 
-# > In this challenge, you'll build ABC that's capable of D, E, F and G. Along the way, we'll learn about X, Y, Z and more.
-# 
-# Example:
-# 
-# > In this challenge, you'll build a toy Redis clone that's capable of handling basic commands like PING, GET
-# > and SET. Along the way, we'll learn about event loops, the Redis Protocol and more.
 description_md: |-
-  Add a description for your course here.
+  Every language model, like GPT-4, reads numbers, not text. A tokenizer turns text into those numbers, called tokens, and back again. It joins common runs of bytes, like `hello` or `" world"`, into single tokens.
 
-# This is shown on the catalog. Plaintext only, recommended length ~10 words.
-# 
-# Recommended format: 
-# 
-# > Learn about X, Y, Z and more
-# 
-# Example: 
-#
-# > Learn about TCP servers, the Redis protocol and more
-# 
-# **TODO**: Remove _md suffix since markdown isn't supported
+  In this challenge, you'll build your own version of tiktoken, OpenAI's tokenizer.
+
+  Your tokenizer will turn text into UTF-8 bytes, split it into pieces with GPT-4's own pattern and merge byte pairs by rank. By the end, it encodes `hello world` as `15339 1917`, the same tokens tiktoken gives for GPT-4.
+
 short_description_md: |-
-  Add a short description for your course here.
+  Learn about byte-pair encoding, UTF-8, special tokens and more
 
-# The percentage of users who complete your course. We'll calculate this automatically in the future, safe to ignore for now.
-completion_percentage: 15
+completion_percentage: 5
 
-# The languages that your course supports.
 languages:
-  - slug: "go"
   - slug: "python"
-  - slug: "rust"
+    release_status: "alpha"
+  - slug: "go"
+    release_status: "alpha"
 
 marketing:
-  # Shown in the catalog. 
-  # 
-  # Recommended guidelines:
-  # 
-  # - "easy": < 2h of work for an experienced developer
-  # - "medium": > 6h of work for an experienced developer
-  # - "hard": > 6h of work for an experienced developer
-  #
-  # Allowed values: "easy", "medium", "hard"
-  difficulty: medium
+  difficulty: hard
+  sample_extension_idea_title: "Training"
+  sample_extension_idea_description: "A tokenizer that learns its own merges from text and saves them as a ranks file"
+  frequently_asked_questions:
+    - question_markdown: "What exactly will I build?"
+      answer_markdown: |-
+        You'll build a command-line tokenizer that's compatible with tiktoken, OpenAI's tokenizer.
 
-  # This is shown as an example when users suggest extensions to your course.
-  # Example: "Persistence" (from the Redis challenge)
-  sample_extension_idea_title: "My course extension idea"
+        By the end of the base stages, it encodes text into GPT-4's tokens with the real `cl100k_base` ranks file, and decodes tokens back into text. It handles any language and emoji, and special tokens like `<|endoftext|>`.
 
-  # This is shown as an example when users suggest extensions to your course.
-  # Example: "A Redis server that can read and write .rdb files" (from the Redis challenge)
-  sample_extension_idea_description: "A description for my course extension idea"
+        As you progress, you'll implement advanced features like:
 
-  # These are some default testimonials that you can use. Feel free to switch these out with your own.
-  testimonials:
-    - author_name: "Ananthalakshmi Sankar"
-      author_description: "Automation Engineer at Apple"
-      author_avatar: "https://codecrafters.io/images/external/testimonials/oxta.jpeg"
-      link: "https://github.com/anu294"
-      text: "There are few sites I like as much that have a step by step guide. The real-time feedback is so good, it's creepy!"
+        - Training your own vocabulary from text, and saving it as a ranks file
+        - Encoding very long text quickly, with the faster merge tiktoken uses
+        - GPT-4o's `o200k_base` encoding
+        - Loading GPT-2's original vocabulary files
 
-    - author_name: "Patrick Burris"
-      author_description: "Senior Software Developer, CenturyLink"
-      author_avatar: "https://codecrafters.io/images/external/testimonials/patrick-burris.jpeg"
-      link: "https://github.com/Jumballaya"
-      text: |-
-        I think the instant feedback right there in the git push is really cool.
-        Didn't even know that was possible!
+        At the end, you'll have a GitHub repo to show off.
+    - question_markdown: "What exactly will I learn?"
+      answer_markdown: |-
+        In the first 7 stages, you'll learn:
+
+        - How UTF-8 stores text as bytes, and what to do with bytes that aren't valid UTF-8
+        - How tiktoken's `.tiktoken` ranks files store a vocabulary
+        - How byte-pair encoding merges bytes into bigger tokens, in rank order
+        - How a regular expression splits text into pieces before merging
+        - How GPT-4's `cl100k_base` encoding differs from GPT-2's
+        - What special tokens are, and why tiktoken refuses them by default
+
+        As your code gets complex, you'll be forced to structure and refactor it, to avoid regressions and to make adding new features easier.
+    - question_markdown: "Why should I build such a project?"
+      answer_markdown: |-
+        Tokenizers explain many of the odd things language models do. Building one shows you why:
+
+        - `hello world` is 11 characters but only two tokens for GPT-4, `15339` and `1917`. `안녕하세요` is five characters and five tokens, but they don't line up. Four tokens hold parts of the first two characters, and the last token holds the other three.
+        - GPT-4 splits `12345` into `123` and `45`, so a model reads the number as two tokens, not one.
+        - The same ranks file gives other tokens with GPT-2's pattern than with GPT-4's. With `cl100k_base`'s file, `DON'T` is two tokens with GPT-4's pattern and three with GPT-2's.
+        - Text that contains `<|endoftext|>` is refused by default, because a special token could trick a model.
+
+        Every language model you use reads its input through a tokenizer like the one you'll build.
+    - question_markdown: "What are the prerequisites for this challenge?"
+      answer_markdown: |-
+        You should be comfortable writing code in any one language and using Git. No prior experience with tokenizers or language models is required.
+
+        Most learners pick up the required concepts (UTF-8, Base64, byte-pair encoding, regular expressions) as they go.
+
+        What matters most is curiosity and persistence. You'll develop intuition by exploring, debugging, and discovering solutions yourself.
+
+        While we will make it extremely simple to get started, don't expect this to be a follow-along tutorial.
+  testimonials: []
 
 stages:
-  - slug: "init" # A identifier for this stage, needs to be unique within a course.
-
-    # The name of the stage. This is shown in the course catalog, and on other course pages.
-    name: "The first stage"
-
-    # The difficulty of this stage. 
-    # 
-    # Recommended guidelines, based on how long the stage will take an experienced developer to complete:
-    # 
-    # - Very Easy (< 5 minutes) 
-    # - Easy (5-10 minutes) 
-    # - Medium (30m-1h) 
-    # - Hard (> 1h)
-    # 
-    # Allowed values: "very_easy", "easy", "medium", "hard"
+  - slug: "ym1"
+    name: "Encode text as bytes"
     difficulty: very_easy
-
-    # The instructions for your stage. Markdown supported. Shown on the course page.
-    description_md: |-
-      In this stage, we'll do XYZ
-
-      **Example:** ABC
-
-      Your program will be executed like this: 
-
-      ```bash
-      $ echo "apple" | ./your_executable.sh -E "a"
-      ```
-
-      You program must ABCD.
-
-    # A description of this stage that is used on the course overview page and other marketing material. Markdown supported.
-    marketing_md: |-
-      In this stage, we'll do XYZ.
+    marketing_md: "In this stage, you'll add an `encode` command that prints one token per byte."
+  - slug: "xq7"
+    name: "Encode and decode UTF-8"
+    difficulty: easy
+    marketing_md: "In this stage, you'll encode text that isn't ASCII as UTF-8, and add a `decode` command."
+  - slug: "iq1"
+    name: "Read a ranks file"
+    difficulty: easy
+    marketing_md: "In this stage, you'll decode tokens with a vocabulary loaded from a `.tiktoken` ranks file."
+  - slug: "jg9"
+    name: "Merge byte pairs"
+    difficulty: medium
+    marketing_md: "In this stage, you'll implement byte-pair encoding, merging bytes into bigger tokens in rank order."
+  - slug: "bu7"
+    name: "Split text into pieces"
+    difficulty: medium
+    marketing_md: "In this stage, you'll split text into pieces with GPT-2's pattern before merging."
+  - slug: "km9"
+    name: "Encode with cl100k_base"
+    difficulty: hard
+    marketing_md: "In this stage, you'll encode text with GPT-4's `cl100k_base` encoding and match tiktoken."
+  - slug: "fu9"
+    name: "Handle special tokens"
+    difficulty: medium
+    marketing_md: "In this stage, you'll add support for special tokens like `<|endoftext|>`."

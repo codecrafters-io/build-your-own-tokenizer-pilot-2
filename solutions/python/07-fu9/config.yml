@@ -1,0 +1,28 @@
+hints:
+  - title_markdown: "How do I find special tokens in the text?"
+    body_markdown: |-
+      Join the special tokens into one pattern, escaping each with [`regex.escape()`](https://github.com/mrabarnett/mrab-regex#readme), since the tokens contain `|`, which means "or" in a regular expression. Then [`regex.finditer()`](https://github.com/mrabarnett/mrab-regex#readme) gives each match with its position:
+
+      ```python
+      special_pattern = "|".join(regex.escape(s) for s in special_tokens)
+      for match in regex.finditer(special_pattern, text):
+          ...  # match.start(), match.end(), match.group()
+      ```
+  - title_markdown: "How do I encode the text around a special token?"
+    body_markdown: |-
+      Keep track of where the last special token ended. For each match, encode the text from there up to `match.start()` as before, then add the special token's id. After the last match, encode the rest of the text.
+  - title_markdown: "How do I refuse text with a special token?"
+    body_markdown: |-
+      Without `--allowed-special all`, check whether any special token appears in the text with `in`. If one does, print a message that names it to stderr and exit with [`sys.exit(1)`](https://docs.python.org/3/library/sys.html#sys.exit):
+
+      ```python
+      print(f"Encountered text corresponding to disallowed special token {special!r}", file=sys.stderr)
+      sys.exit(1)
+      ```
+  - title_markdown: "How do I decode a special token's id?"
+    body_markdown: |-
+      Add the special tokens to the dictionary that maps ids to bytes, with each one's text encoded as UTF-8:
+
+      ```python
+      tokens.update({rank: special.encode("utf-8") for special, rank in special_tokens.items()})
+      ```
