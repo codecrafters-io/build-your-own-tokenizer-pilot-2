@@ -39,7 +39,7 @@ Your program must:
 
 1. Turn each id into its byte. For now, each token is one byte, and the id is the byte's value.
 2. Join all the bytes together.
-3. Decode the joined bytes as UTF-8, and print the text on one line.
+3. Decode the joined bytes as UTF-8, and print the text followed by a newline.
 
 Notice that turning each byte into a character of its own gives `hÃ©`, not `hé`.
 
