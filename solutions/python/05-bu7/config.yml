@@ -22,3 +22,10 @@ hints:
   - title_markdown: "Why is a run of spaces split the wrong way?"
     body_markdown: |-
       Check the order of the pattern's alternatives. `\s+(?!\S)` comes before `\s`, so in a run of spaces before a word, the run stops one space early, and that last space joins the word through the letters alternative, `" ?\p{L}++"`. Copy the pattern exactly, since the regex engine tries the alternatives from left to right.
+  - title_markdown: "Why are my tokens wrong for text like `TUNNEL'D` or `5¹`?"
+    body_markdown: |-
+      Your pattern probably differs from GPT-2's in a small way. Check these against the stage's pattern:
+
+      - The contraction alternative has no case-insensitive flag, so `'D` in capitals isn't a contraction.
+      - Numbers use `\p{N}`, not `\d` or `[0-9]`, so `¹` and `½` stay in the number's piece.
+      - The punctuation alternative starts with an optional space, so a space joins the punctuation after it.

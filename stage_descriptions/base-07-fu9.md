@@ -40,7 +40,7 @@ With `--encoding cl100k_base`, your program's `encode` must:
 
 1. Look for any of `cl100k_base`'s special tokens in the text.
 2. If it finds one and `--allowed-special all` wasn't passed, print an error that names the special token, and exit with a non-zero code.
-3. Otherwise, encode the text between special tokens as before, and print each special token's id in its place.
+3. Otherwise, encode the text before, between and after special tokens as before, and print each special token's id in its place. A special token that appears twice gives its id twice.
 
 ### Decoding Special Tokens
 
@@ -63,9 +63,17 @@ The tester will write the real `cl100k_base.tiktoken` file, and execute your pro
 $ ./your_program.sh encode --encoding cl100k_base --ranks /tmp/tokenizer-3730179724/cl100k_base.tiktoken --allowed-special all 'hello <|endoftext|>'
 ```
 
-It will expect `15339 220 100257`. It will then run the same command on random words and a newline mixed with all five special tokens. Some of them come right after a word, and some right after each other.
+It will expect `15339 220 100257`. It will then run the same command on:
 
-Next, it will run `encode` without `--allowed-special` on `hello <|endoftext|>`. It will also run it on two random words around one of the other four special tokens, picked at random.
+- `<|endoftext|>` followed by a space, which should give `100257 220`.
+- `<|endoftext|><|endoftext|>`, which should give `100257 100257`.
+- Random words and a newline mixed with all five special tokens. Some of them come right after a word, and some right after each other.
+
+Next, it will run `encode` without `--allowed-special` on:
+
+- `hello <|endoftext|>`.
+- A random word with `<|endoftext|>` right after it, such as `river<|endoftext|>`.
+- Two random words around one of the other four special tokens, picked at random.
 
 It will then run `decode` on `15339 100257`, and on the ids of random words mixed with all five special tokens.
 
