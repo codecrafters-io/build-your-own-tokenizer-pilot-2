@@ -52,7 +52,7 @@ $ ./your_program.sh decode --ranks cl100k_base.tiktoken 31495 230
 안
 ```
 
-This is why you join the bytes of every token before you decode them. Decoding `31495` on its own gives `�`.
+This is why you join the bytes of every token before you decode them. Decoding `31495` on its own gives `�`, since its bytes are a cut-off character.
 
 For this stage, you only need `--ranks` for `decode`. Without `--ranks`, your program should keep using each byte's value as its id.
 
@@ -61,18 +61,18 @@ For this stage, you only need `--ranks` for `decode`. Without `--ranks`, your pr
 The tester will write a ranks file with a random name, and execute your program like this:
 
 ```bash
-$ ./your_program.sh decode --ranks /tmp/tokenizer-2594420643/apple.tiktoken 86 259 65 260
+$ ./your_program.sh decode --ranks /tmp/tokenizer-3996216710/blueberry.tiktoken 135 259 157 260
 ```
 
-The file has the 256 single bytes, each with a random rank below `256`. It also has tokens of more than one byte, made from random words, with ranks from `256` up. The ids above stand for `l`, `etter`, a single space and `letter`, so the expected output is `letter letter`.
+The file has the 256 single bytes, each with a random rank below `256`. It also has tokens of more than one byte, made from random words, with ranks from `256` up. Its lines are in a random order. The ids above stand for `s`, `ilver`, a single space and `silver`, so the expected output is `silver silver`.
 
-It will then run `decode` on single bytes that spell a random word with punctuation. Next, it will run `decode` on two tokens: one that ends partway through a character, and one that holds the rest of it.
+It will then run `decode` on single bytes that spell a random word with punctuation. Next, it will run `decode` on two tokens: one that ends partway through a character, and one that holds the rest of it. It will also run `decode` on the first of those tokens without the second, followed by a space and a word. That leaves the character cut off, so it should become `�`.
 
 The tester will verify that:
 
 - Your program exits with code `0`.
 - `decode` looks up every id in the ranks file, including ids below `256`.
-- The output is the text that all the tokens' joined bytes decode to.
+- The output is the text that all the tokens' joined bytes decode to, with `�` for invalid bytes, as before.
 
 ### Notes
 

@@ -27,7 +27,7 @@ It works like GPT-2's pattern, with these differences:
 
 - Contractions match in any case, because of `(?i:...)`. `O'DELL` splits into `"O"`, `"'D"` and `"ELL"`, where GPT-2's pattern gives `"O"`, `"'"` and `"DELL"`.
 - A run of letters can start with one character that isn't a letter, digit or newline, not only a space. `(hello` is one piece.
-- Numbers split into groups of one to three digits, with no space in front. `" 12345"` becomes `" "`, `"123"` and `"45"`.
+- Numbers split into groups of one to three digits, with no space in front. `" 12345"` becomes `" "`, `"123"` and `"45"`. As before, `\p{N}` matches any number character, so `silver ² river` splits into `"silver"`, `" "`, `"²"` and `" river"`.
 - Punctuation keeps the newlines that follow it. `hi!` followed by a newline gives the piece `"!\n"`.
 - Whitespace that ends with a newline is a piece of its own, because of `\s*[\r\n]`.
 
@@ -67,6 +67,8 @@ It will then run `encode` the same way on each of these:
 - `hello world!!!? (안녕하세요!) lol123 😉`, which should give `15339 1917 12340 30 320 31495 230 75265 243 92245 16715 28509 4513 57037`.
 - Random text that starts with a capitalized contraction and a space, such as `DON'T Apple`. It also has numbers of four or more digits, letters that aren't ASCII, an emoji in brackets and newlines.
 - `today`, then a newline, a space and another newline, which should give `31213 27907`.
+- Two random words around a number character that isn't an ASCII digit, such as `silver ² river`.
+- A capitalized word, a name with a contraction in capitals and another word, such as `Wizard O'Day banana`.
 
 The tester will verify that:
 
@@ -79,4 +81,4 @@ The tester will verify that:
 {{#lang_is_go}}
 - `regexp2` doesn't accept possessive quantifiers. Write `?+` as `?`, `++` as `+`, `{1,3}+` as `{1,3}` and `*+` as `*`.
 {{/lang_is_go}}
-- To compare with tiktoken yourself, run `tiktoken.get_encoding("cl100k_base").encode(text)` in Python with the [`tiktoken`](https://pypi.org/project/tiktoken/) package installed.
+- To compare with tiktoken yourself, run `tiktoken.get_encoding("cl100k_base").encode(text)` in Python with the [`tiktoken`](https://pypi.org/project/tiktoken/) package installed. Try text that exercises each difference above, such as `(hello) 12345`.

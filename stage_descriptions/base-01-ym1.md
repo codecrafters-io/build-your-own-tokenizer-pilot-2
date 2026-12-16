@@ -22,6 +22,8 @@ $ ./your_program.sh encode 'hi there'
 104 105 32 116 104 101 114 101
 ```
 
+Characters you can't see are bytes too. For example, a tab is byte `9`. Keep every byte exactly as it is in the text, even several spaces in a row.
+
 Your program must:
 
 1. Read the text from the argument after `encode`.
@@ -43,7 +45,7 @@ It will expect this output:
 104 101 108 108 111
 ```
 
-It will then run `encode` on a sentence with random words, punctuation, two spaces in a row and a trailing space. Next, it will run `encode` on empty text:
+It will then run `encode` on a sentence with random words, punctuation, two spaces in a row and a trailing space. Next, it will run `encode` on random words separated by tabs and spaces. It will also run `encode` on empty text:
 
 ```bash
 $ ./your_program.sh encode ''
@@ -53,5 +55,5 @@ The tester will verify that:
 
 - Your program exits with code `0`.
 - It prints the token ids on one line, separated by single spaces.
-- There's one token for each byte of the text, every space included.
+- There's one token for each byte of the text, every space and tab included.
 - Empty text gives an empty line.
