@@ -18,8 +18,10 @@ completion_percentage: 5
 languages:
   - slug: "python"
     release_status: "alpha"
+    alpha_tester_usernames: ["hariom57", "harshalj786", "muffin985", "nsnakshatra-04"]
   - slug: "go"
     release_status: "alpha"
+    alpha_tester_usernames: ["hariom57", "harshalj786", "muffin985", "nsnakshatra-04"]
 
 marketing:
   difficulty: hard
